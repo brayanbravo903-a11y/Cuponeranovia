@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cuponera de Amor ❤️</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 24px 16px 60px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #ffd6e7 0%, #ffeef5 50%, #e7d9ff 100%);
+      color: #3a1f2d;
+    }
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+      text-align: center;
+    }
+    header {
+      margin-bottom: 24px;
+    }
+    header h1 {
+      margin: 0 0 8px;
+      font-size: 1.7rem;
+      color: #3a1f2d;
+    }
+    header p {
+      margin: 0;
+      color: #7d5366;
+      font-size: 0.95rem;
+    }
+    .grid {
+      display: grid;
+      gap: 16px;
+    }
+    .coupon {
+      position: relative;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 20px 18px;
+      box-shadow: 0 12px 30px rgba(180, 70, 120, 0.12);
+      border: 2px dashed #f3bfd4;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      overflow: hidden;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+    .coupon:not(.used):active {
+      transform: scale(0.98);
+    }
+    .coupon.used {
+      opacity: 0.65;
+      border-color: #d8c8cf;
+      filter: grayscale(0.4);
+    }
+    .icon {
+      font-size: 2.2rem;
+      flex-shrink: 0;
+      background: #fff0f5;
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+    }
+    .info {
+      flex: 1;
+    }
+    .info h2 {
+      margin: 0 0 4px;
+      font-size: 1.08rem;
+      color: #3a1f2d;
+    }
+    .info p {
+      margin: 0;
+      font-size: 0.87rem;
+      color: #6f4b5c;
+      line-height: 1.35;
+    }
+    .btn-redeem {
+      background: #ff4d8d;
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 10px 16px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .coupon.used .btn-redeem {
+      display: none;
+    }
+    .stamp {
+      display: none;
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%) rotate(-12deg);
+      border: 3px solid #d6336c;
+      color: #d6336c;
+      font-weight: 800;
+      font-size: 0.9rem;
+      padding: 4px 10px;
+      border-radius: 8px;
+      letter-spacing: 1px;
+      background: rgba(255, 255, 255, 0.85);
+      pointer-events: none;
+    }
+    .coupon.used .stamp {
+      display: block;
+    }
+    .reset-link {
+      margin-top: 28px;
+      background: none;
+      border: none;
+      color: #8c5d73;
+      font-size: 0.82rem;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    /* Ventana de confirmación */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(58, 31, 45, 0.45);
+      display: none;
+      place-items: center;
+      padding: 20px;
+      z-index: 10;
+    }
+    .modal-bg.active {
+      display: grid;
+    }
+    .modal {
+      background: #fff;
+      border-radius: 24px;
+      padding: 24px 20px;
+      max-width: 360px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+    }
+    .modal h3 {
+      margin: 0 0 8px;
+      font-size: 1.3rem;
+    }
+    .modal p {
+      margin: 0 0 18px;
+      color: #6f4b5c;
+      font-size: 0.95rem;
+    }
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .btn-wa {
+      background: #25D366;
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 12px 18px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-close {
+      background: #f1e8ed;
+      color: #5c4350;
+      border: none;
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>💌 Tu Cuponera Especial</h1>
+      <p>Toca "Canjear" cuando quieras hacer válido alguno de estos vales. ¡Sin fecha de caducidad!</p>
+    </header>
+
+    <div class="grid" id="couponsGrid"></div>
+
+    <button class="reset-link" id="resetBtn">Reiniciar cupones</button>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-bg" id="modalBg">
+    <div class="modal">
+      <h3>¡Cupón canjeado! 🎉</h3>
+      <p id="modalText"></p>
+      <div class="modal-actions">
+        <button class="btn-wa" id="waSendBtn">Avisarme por WhatsApp 💬</button>
+        <button class="btn-close" id="closeModalBtn">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 👇 AQUÍ ES DONDE PONES TU NÚMERO DE WHATSAPP
+    // Ejemplo para México: "5213521234567" (sin el signo +, sin espacios ni guiones)
+    const MI_NUMERO = "";
+
+    // 👇 TUS 6 CUPONES PERSONALIZADOS
+    const cupones = [
+      {
+        id: "mimos",
+        icono: "💆‍♀️",
+        titulo: "Día de mimos y masajes",
+        desc: "Vale por un día en que voy a darte mimos, masajes, caricias y toda mi atención."
+      },
+      {
+        id: "compras",
+        icono: "🛍️",
+        titulo: "Comprarte todo lo que quieras",
+        desc: "Vale por consentirte y comprarte lo que se te antoje."
+      },
+      {
+        id: "comida",
+        icono: "🍽️",
+        titulo: "Tú eliges la comida y el lugar",
+        desc: "Yo invito y tú decides exactamente qué comemos y a dónde vamos."
+      },
+      {
+        id: "tiempo",
+        icono: "🔥",
+        titulo: "Hacerlo el tiempo que tú quieras",
+        desc: "Sin prisas y hasta que tú digas, totalmente a tu ritmo."
+      },
+      {
+        id: "besos",
+        icono: "💋",
+        titulo: "Besos sin límite",
+        desc: "Vale por todos los besos que tú quieras, por el tiempo que quieras."
+      },
+      {
+        id: "cine",
+        icono: "🎬",
+        titulo: "Cita de cine",
+        desc: "Vamos al cine a ver la película que tú quieras (con todo y palomitas)."
+      }
+    ];
+
+    const STORAGE_KEY = "cupones_canjeados_v2";
+    let usados = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    let cuponActual = null;
+
+    const grid = document.getElementById("couponsGrid");
+    const modalBg = document.getElementById("modalBg");
+    const modalText = document.getElementById("modalText");
+
+    function render() {
+      grid.innerHTML = "";
+      cupones.forEach((c) => {
+        const isUsed = usados.includes(c.id);
+        const card = document.createElement("div");
+        card.className = `coupon ${isUsed ? "used" : ""}`;
+        card.innerHTML = `
+          <div class="icon">${c.icono}</div>
+          <div class="info">
+            <h2>${c.titulo}</h2>
+            <p>${c.desc}</p>
+          </div>
+          <button class="btn-redeem" data-id="${c.id}">Canjear</button>
+          <div class="stamp">CANJEADO</div>
+        `;
+        if (!isUsed) {
+          card.querySelector(".btn-redeem").addEventListener("click", () => canjear(c));
+        }
+        grid.appendChild(card);
+      });
+    }
+
+    function canjear(cupon) {
+      usados.push(cupon.id);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(usados));
+      cuponActual = cupon;
+      render();
+      modalText.textContent = `Acabas de usar tu cupón de "${cupon.titulo}". Mándame un mensaje para hacerlo válido.`;
+      modalBg.classList.add("active");
+    }
+
+    document.getElementById("waSendBtn").addEventListener("click", () => {
+      if (!cuponActual) return;
+      const mensaje = `¡Hola! Acabo de canjear mi cupón de: *${cuponActual.titulo}* ${cuponActual.icono} ❤️`;
+      const url = `https://api.whatsapp.com/send?phone=${MI_NUMERO}&text=${encodeURIComponent(mensaje)}`;
+      window.open(url, "_blank");
+    });
+
+    document.getElementById("closeModalBtn").addEventListener("click", () => {
+      modalBg.classList.remove("active");
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (confirm("¿Seguro que quieres reiniciar todos los cupones?")) {
+        usados = [];
+        localStorage.removeItem(STORAGE_KEY);
+        render();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
